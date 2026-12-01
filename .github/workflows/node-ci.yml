@@ -61,8 +61,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # turbo needs history to compute the affected set; plain repos need none.
-          fetch-depth: ${{ inputs.turbo && 0 || 1 }}
+          # turbo needs history (all branches, so `origin/main` exists) to compute
+          # the affected set; plain repos need none.
+          # NOTE: `inputs.turbo && 0 || 1` was WRONG - GitHub treats the number 0
+          # as falsy, so `0 || 1` always returned 1 and turbo died on a shallow
+          # clone with "fatal: ambiguous argument 'origin/main'". Inverting the
+          # condition keeps 0 out of the truthy-test position.
+          fetch-depth: ${{ !inputs.turbo && 1 || 0 }}
 
       - name: Resolve Node version
         id: node
